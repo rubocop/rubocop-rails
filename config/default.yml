@@ -622,6 +622,14 @@ Rails/HttpStatusNameConsistency:
   Include:
     - '**/app/controllers/**/*.rb'
 
+Rails/I18nDynamicKey:
+  Description: >-
+                  Checks that a translation lookup whose key is built at run time
+                  passes `raise: true` or a non-blank `default:`.
+  Enabled: pending
+  VersionAdded: '<<next>>'
+  AllowRaise: true
+
 Rails/I18nLazyLookup:
   Description: 'Checks for places where I18n "lazy" lookup can be used.'
   StyleGuide: 'https://rails.rubystyle.guide/#lazy-lookup'
