@@ -78,6 +78,7 @@ module RuboCop
       register_cop :InverseOf, "#{__dir__}/rails/inverse_of"
       register_cop :LexicallyScopedActionFilter, "#{__dir__}/rails/lexically_scoped_action_filter"
       register_cop :LinkToBlank, "#{__dir__}/rails/link_to_blank"
+      register_cop :LoadDefaultsMismatch, "#{__dir__}/rails/load_defaults_mismatch"
       register_cop :MailerName, "#{__dir__}/rails/mailer_name"
       register_cop :MatchRoute, "#{__dir__}/rails/match_route"
       register_cop :MigrationClassName, "#{__dir__}/rails/migration_class_name"
