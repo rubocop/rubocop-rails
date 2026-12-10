@@ -170,6 +170,24 @@ RSpec.describe RuboCop::Cop::Rails::EnumHash, :config do
           enum :status, {:active => 0, :archived => 1}
         RUBY
       end
+
+      it 'registers an offense but does not autocorrect when the array contains a splat' do
+        expect_offense(<<~RUBY)
+          enum :status, [:draft, *STATUSES]
+                        ^^^^^^^^^^^^^^^^^^^ Enum defined as an array found in `status` enum declaration. Use hash syntax instead.
+        RUBY
+
+        expect_no_corrections
+      end
+
+      it 'registers an offense but does not autocorrect when the array contains a hash' do
+        expect_offense(<<~RUBY)
+          enum :status, [active: 0, archived: 1]
+                        ^^^^^^^^^^^^^^^^^^^^^^^^ Enum defined as an array found in `status` enum declaration. Use hash syntax instead.
+        RUBY
+
+        expect_no_corrections
+      end
     end
 
     context 'when hash syntax is used' do
@@ -363,6 +381,15 @@ RSpec.describe RuboCop::Cop::Rails::EnumHash, :config do
         expect_correction(<<~RUBY)
           enum status: {:active => 0, :archived => 1}
         RUBY
+      end
+
+      it 'registers an offense but does not autocorrect when the array contains a splat' do
+        expect_offense(<<~RUBY)
+          enum status: [*STATUSES]
+                       ^^^^^^^^^^^ Enum defined as an array found in `status` enum declaration. Use hash syntax instead.
+        RUBY
+
+        expect_no_corrections
       end
     end
 

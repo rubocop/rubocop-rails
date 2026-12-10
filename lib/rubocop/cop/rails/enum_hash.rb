@@ -45,7 +45,7 @@ module RuboCop
         def on_send(node)
           target_rails_version >= 7.0 && enum_with_array?(node) do |key, array|
             add_offense(array, message: message(key)) do |corrector|
-              corrector.replace(array, build_hash(array))
+              autocorrect(corrector, array)
             end
           end
 
@@ -55,7 +55,7 @@ module RuboCop
               next unless key
 
               add_offense(array, message: message(key)) do |corrector|
-                corrector.replace(array, build_hash(array))
+                autocorrect(corrector, array)
               end
             end
           end
@@ -85,6 +85,13 @@ module RuboCop
           else
             elem.source
           end
+        end
+
+        def autocorrect(corrector, array)
+          # A splat or an implicit hash element has no single key that could be mapped to an index.
+          return if array.children.any? { |elem| elem.type?(:splat, :hash) }
+
+          corrector.replace(array, build_hash(array))
         end
 
         def build_hash(array)
