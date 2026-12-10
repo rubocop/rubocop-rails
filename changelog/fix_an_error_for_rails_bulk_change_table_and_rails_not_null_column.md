@@ -1,0 +1,1 @@
+* [#1710](https://github.com/rubocop/rubocop-rails/pull/1710): Fix an error for `Rails/BulkChangeTable` and `Rails/NotNullColumn` when the development configuration in `config/database.yml` has no `adapter` and its first value is not a hash. ([@rukeshkhatri][])
