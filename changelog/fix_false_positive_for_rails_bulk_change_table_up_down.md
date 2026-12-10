@@ -1,0 +1,1 @@
+* [#1577](https://github.com/rubocop/rubocop-rails/issues/1577): Fix a false positive for `Rails/BulkChangeTable` when `change_table` is used once for the same table in each of `up` and `down`. ([@ArihantDeva][])

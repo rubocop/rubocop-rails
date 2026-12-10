@@ -461,6 +461,63 @@ RSpec.describe RuboCop::Cop::Rails::BulkChangeTable, :config do
         end
       RUBY
     end
+
+    it 'does not register an offense for `change_table` once in each of `up` and `down`' do
+      expect_no_offenses(<<~RUBY)
+        def up
+          change_table :users do |t|
+            t.string :name, null: false
+            t.string :address, null: true
+          end
+        end
+
+        def down
+          change_table :users do |t|
+            t.remove :name
+            t.remove :address
+          end
+        end
+      RUBY
+    end
+
+    it 'registers an offense for a second `change_table` for the same table in `up`' do
+      expect_offense(<<~RUBY)
+        def up
+          change_table :users do |t|
+            t.string :name, null: false
+            t.string :address, null: true
+          end
+          change_table :users do |t|
+          ^^^^^^^^^^^^^^^^^^^ You can combine alter queries using `bulk: true` options.
+            t.string :nickname, null: false
+            t.string :flag, null: true
+          end
+        end
+
+        def down
+          change_table :users do |t|
+            t.remove :name
+            t.remove :address
+          end
+        end
+      RUBY
+    end
+
+    it 'registers an offense for a second `change_table` for another table in `up`' do
+      expect_offense(<<~RUBY)
+        def up
+          change_table :teams do |t|
+            t.string :name, null: false
+            t.string :address, null: true
+          end
+          change_table :teams do |t|
+          ^^^^^^^^^^^^^^^^^^^ You can combine alter queries using `bulk: true` options.
+            t.string :nickname, null: false
+            t.string :flag, null: true
+          end
+        end
+      RUBY
+    end
   end
 
   context 'when database is PostgreSQL' do

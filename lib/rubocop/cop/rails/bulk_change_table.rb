@@ -77,6 +77,8 @@ module RuboCop
 
         MIGRATION_METHODS = %i[change up down].freeze
 
+        UP_DOWN_METHODS = %i[up down].freeze
+
         COMBINABLE_TRANSFORMATIONS = %i[
           primary_key
           column
@@ -138,18 +140,52 @@ module RuboCop
           recorder.offensive_nodes.each { |n| add_offense_for_alter_methods(n) }
         end
 
+        def on_new_investigation
+          @seen_change_tables = {}
+        end
+
         def on_send(node)
-          return unless support_bulk_alter?
-          return unless node.command?(:change_table)
-          return if include_bulk_options?(node)
-          return unless (body = node.block_node&.body)
+          return unless combinable_change_table_call?(node)
+          return if first_change_table_in_up_or_down?(node)
 
-          send_nodes = send_nodes_from_change_table_block(body)
-
-          add_offense_for_change_table(node) if count_transformations(send_nodes) > 1
+          add_offense_for_change_table(node) if combinable_change_table?(node.block_node.body)
         end
 
         private
+
+        def combinable_change_table?(body)
+          count_transformations(send_nodes_from_change_table_block(body)) > 1
+        end
+
+        def combinable_change_table_call?(node)
+          support_bulk_alter? && node.command?(:change_table) &&
+            !include_bulk_options?(node) && !node.block_node&.body.nil?
+        end
+
+        # In an `up`/`down` migration the same table is legitimately
+        # altered once in each direction, so the first `change_table`
+        # for a table in each enclosing `up`/`down` definition is
+        # allowed. Further `change_table` calls for the same table in
+        # the same definition are still checked.
+        def first_change_table_in_up_or_down?(node)
+          scope = enclosing_up_down(node)
+          return false unless scope
+
+          table_node = node.first_argument
+          return false unless table_node.is_a?(RuboCop::AST::BasicLiteralNode)
+
+          key = [scope.source_range.begin_pos, table_node.value.to_s]
+          return false if @seen_change_tables.key?(key)
+
+          @seen_change_tables[key] = true
+          true
+        end
+
+        def enclosing_up_down(node)
+          node.each_ancestor(:def).find do |ancestor|
+            UP_DOWN_METHODS.include?(ancestor.method_name)
+          end
+        end
 
         def send_nodes_from_change_table_block(body)
           if body.send_type?
