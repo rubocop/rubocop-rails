@@ -59,7 +59,12 @@ module RuboCop
       end
 
       def database_adapter
-        database_yaml['adapter'] || database_yaml('shared')&.dig('adapter') || database_yaml.first.last['adapter']
+        database_yaml['adapter'] || database_yaml('shared')&.dig('adapter') || nested_database_adapter
+      end
+
+      def nested_database_adapter
+        nested_config = database_yaml.values.first
+        nested_config['adapter'] if nested_config.is_a?(Hash)
       end
     end
   end

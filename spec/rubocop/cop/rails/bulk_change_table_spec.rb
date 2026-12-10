@@ -723,6 +723,31 @@ RSpec.describe RuboCop::Cop::Rails::BulkChangeTable, :config do
       end
     end
 
+    context 'without adapter configuration' do
+      context 'when the first value is not a hash' do
+        let(:yaml) do
+          {
+            'development' => {
+              'pool' => 5,
+              'url' => 'postgres://localhost/app_development'
+            }
+          }
+        end
+
+        it_behaves_like 'no offense'
+      end
+
+      context 'when the configuration is empty' do
+        let(:yaml) do
+          {
+            'development' => {}
+          }
+        end
+
+        it_behaves_like 'no offense'
+      end
+    end
+
     context 'invalid (e.g. ERB)' do
       before do
         allow(YAML).to receive(:load_file).with('config/database.yml') do
