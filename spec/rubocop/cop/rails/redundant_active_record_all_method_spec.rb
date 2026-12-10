@@ -268,6 +268,31 @@ RSpec.describe RuboCop::Cop::Rails::RedundantActiveRecordAllMethod, :config do
         sum(User.all)
       RUBY
     end
+
+    it 'registers an offense and corrects only the receiver when `all` is also used as an argument' do
+      expect_offense(<<~RUBY)
+        User.all.merge(Post.all)
+             ^^^ Redundant `all` detected.
+        User.all.merge Post.all
+             ^^^ Redundant `all` detected.
+      RUBY
+
+      expect_correction(<<~RUBY)
+        User.merge(Post.all)
+        User.merge Post.all
+      RUBY
+    end
+
+    it 'registers an offense and corrects only the receiver when the argument is the same as the receiver' do
+      expect_offense(<<~RUBY)
+        User.all.or(User.all)
+             ^^^ Redundant `all` detected.
+      RUBY
+
+      expect_correction(<<~RUBY)
+        User.or(User.all)
+      RUBY
+    end
   end
 
   context 'when `all` has any parameters, it indicates that it is not an Active Record `all`' do
