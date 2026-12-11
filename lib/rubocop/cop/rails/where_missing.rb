@@ -36,15 +36,14 @@ module RuboCop
         PATTERN
 
         def on_send(node)
-          return unless node.first_argument&.sym_type?
+          return unless node.arguments.one? && node.first_argument.sym_type?
 
           root_receiver = root_receiver(node)
           where_node_and_argument(root_receiver) do |where_node, where_argument|
             next unless root_receiver == root_receiver(where_node)
             next unless same_relationship?(where_argument, node.first_argument)
 
-            range = range_between(node.loc.selector.begin_pos, node.source_range.end_pos)
-            register_offense(node, where_node, where_argument, range)
+            register_offense(node, where_node, where_argument)
             break
           end
         end
@@ -64,7 +63,8 @@ module RuboCop
           where.value.to_s.match?(/^#{left_joins.value}s?$/)
         end
 
-        def register_offense(node, where_node, where_argument, range)
+        def register_offense(node, where_node, where_argument)
+          range = range_between(node.loc.selector.begin_pos, node.source_range.end_pos)
           add_offense(range, message: message(node, where_argument)) do |corrector|
             corrector.replace(node.loc.selector, 'where.missing')
             if multi_condition?(where_node.first_argument)
