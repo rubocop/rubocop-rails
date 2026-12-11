@@ -442,6 +442,13 @@ RSpec.describe RuboCop::Cop::Rails::WhereMissing, :config do
       RUBY
     end
 
+    it 'does not register an offense when only one of the joined associations must be missing' do
+      expect_no_offenses(<<~RUBY)
+        Post.left_joins(:author, :comments).where(authors: { id: nil })
+        Post.left_outer_joins(:author, :comments).where(authors: { id: nil })
+      RUBY
+    end
+
     it 'does not register an offense when multiple association-specified `left_joins`' do
       expect_no_offenses(<<~RUBY)
         Foo.left_joins(foo: :bar).where(bars: { id: nil })
