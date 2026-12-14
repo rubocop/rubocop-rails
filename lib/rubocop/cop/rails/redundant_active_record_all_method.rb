@@ -157,7 +157,7 @@ module RuboCop
         PATTERN
 
         def on_send(node)
-          return unless followed_by_query_method?(node.parent)
+          return unless receiver_of_query_method?(node)
           return if possible_enumerable_block_method?(node) || sensitive_association_method?(node)
           return if node.receiver ? allowed_receiver?(node.receiver) : !inherit_active_record_base?(node)
 
@@ -169,6 +169,12 @@ module RuboCop
         end
 
         private
+
+        def receiver_of_query_method?(node)
+          parent = node.parent
+
+          followed_by_query_method?(parent) && parent.receiver.equal?(node)
+        end
 
         def possible_enumerable_block_method?(node)
           parent = node.parent

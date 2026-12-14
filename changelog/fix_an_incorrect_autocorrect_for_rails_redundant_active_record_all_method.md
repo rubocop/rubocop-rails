@@ -1,0 +1,1 @@
+* [#1712](https://github.com/rubocop/rubocop-rails/pull/1712): Fix an incorrect autocorrect for `Rails/RedundantActiveRecordAllMethod` when `all` is used as an argument of a query method called on `all`. ([@rukeshkhatri][])
