@@ -1,0 +1,1 @@
+* [#1716](https://github.com/rubocop/rubocop-rails/pull/1716): Fix an incorrect autocorrect for `Rails/WhereMissing` when `left_joins` or `left_outer_joins` takes multiple associations. ([@ken3ypa][])
