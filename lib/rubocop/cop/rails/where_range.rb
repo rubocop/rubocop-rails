@@ -31,7 +31,7 @@ module RuboCop
       #   User.where(users: { age: 18.. })
       #
       #   # good
-      #   # There are no beginless ranges in ruby.
+      #   # Ruby has no range that excludes its beginning.
       #   User.where('age > ?', 18)
       #
       class WhereRange < Base
