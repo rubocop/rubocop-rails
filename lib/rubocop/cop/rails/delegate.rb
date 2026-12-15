@@ -76,6 +76,7 @@ module RuboCop
 
         def on_def(node)
           return unless trivial_delegate?(node)
+          return if used_in_expression?(node)
           return if private_or_protected_delegation?(node)
           return if module_function_declared?(node)
 
@@ -83,6 +84,11 @@ module RuboCop
         end
 
         private
+
+        def used_in_expression?(node)
+          parent = node.parent
+          parent&.type?(:array, :call) || (parent&.if_type? && parent.ternary?)
+        end
 
         def register_offense(node)
           add_offense(node.loc.keyword) do |corrector|

@@ -16,6 +16,30 @@ RSpec.describe RuboCop::Cop::Rails::Delegate, :config do
     RUBY
   end
 
+  it 'ignores a method definition in an array' do
+    expect_no_offenses(<<~RUBY)
+      [def foo
+        bar.foo
+      end]
+    RUBY
+  end
+
+  it 'ignores a method definition passed as an argument' do
+    expect_no_offenses(<<~RUBY)
+      register(def foo
+        bar.foo
+      end)
+    RUBY
+  end
+
+  it 'ignores a method definition in a ternary expression' do
+    expect_no_offenses(<<~RUBY)
+      condition ? def foo
+        bar.foo
+      end : nil
+    RUBY
+  end
+
   it 'finds trivial delegate with arguments' do
     expect_offense(<<~RUBY)
       def foo(baz)
