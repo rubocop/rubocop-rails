@@ -84,21 +84,26 @@ module RuboCop
             next if assignment_node.each_ancestor(:if).any? || instance_variable_assigned?(variable_name)
 
             add_offense(assignment_node) do |corrector|
-              corrector.replace(
-                assignment_node,
-                <<~RUBY.rstrip
-                  if defined?(#{variable_name})
-                    #{variable_name}
-                  else
-                    #{variable_name} = #{find_by.source}
-                  end
-                RUBY
-              )
+              correct_memoization(corrector, assignment_node, variable_name, find_by)
             end
           end
         end
 
         private
+
+        def correct_memoization(corrector, node, variable_name, find_by)
+          replacement = <<~RUBY.rstrip
+            if defined?(#{variable_name})
+              #{variable_name}
+            else
+              #{variable_name} = #{find_by.source}
+            end
+          RUBY
+
+          parent = node.parent
+          replacement = "(#{replacement})" if parent&.call_type? && parent.first_argument.equal?(node)
+          corrector.replace(node, replacement)
+        end
 
         def instance_variable_assigned?(instance_variable_name)
           initialize_methods.any? do |def_node|
