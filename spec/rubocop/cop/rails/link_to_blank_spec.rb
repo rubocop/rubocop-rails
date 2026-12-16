@@ -90,6 +90,17 @@ RSpec.describe RuboCop::Cop::Rails::LinkToBlank, :config do
           RUBY
         end
 
+        it 'adds rel to the hash containing target when another argument follows' do
+          expect_offense(<<~RUBY)
+            foo(link_to 'Click here', url, { target: :_blank }, bar)
+                                             ^^^^^^^^^^^^^^^ Specify a `:rel` option containing noopener.
+          RUBY
+
+          expect_correction(<<~RUBY)
+            foo(link_to 'Click here', url, { target: :_blank, rel: :noopener }, bar)
+          RUBY
+        end
+
         it 'registers and corrects an offense when using hash brackets for the option' do
           expect_offense(<<~RUBY)
             link_to 'Click here', 'https://www.example.com', { target: :_blank }
