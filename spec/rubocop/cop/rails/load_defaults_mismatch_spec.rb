@@ -44,19 +44,4 @@ RSpec.describe RuboCop::Cop::Rails::LoadDefaultsMismatch, :config do
       RUBY
     end
   end
-
-  context 'when load_defaults receives an integer', :rails80 do
-    it 'does not register an offense when it matches' do
-      expect_no_offenses(<<~RUBY)
-        config.load_defaults 8
-      RUBY
-    end
-
-    it 'registers an offense when it does not match' do
-      expect_offense(<<~RUBY)
-        config.load_defaults 6
-                             ^ `load_defaults` is set to `6.0` but the target Rails version is `8.0`. Update `load_defaults` to match the Rails version after completing the upgrade.
-      RUBY
-    end
-  end
 end

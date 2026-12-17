@@ -34,12 +34,12 @@ module RuboCop
 
         # @!method load_defaults_version(node)
         def_node_matcher :load_defaults_version, <<~PATTERN
-          (send _ :load_defaults ${float_type? int_type?})
+          (send _ :load_defaults $float_type?)
         PATTERN
 
         def on_send(node)
           load_defaults_version(node) do |version_node|
-            load_version = version_node.value.to_f
+            load_version = version_node.value
             rails_version = target_rails_version
 
             return if load_version == rails_version
