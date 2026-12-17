@@ -1,6 +1,32 @@
 # frozen_string_literal: true
 
 RSpec.describe RuboCop::Cop::Rails::RedundantForeignKey, :config do
+  it 'still checks foreign keys inferred from the association name or the as option' do
+    expect_offense(<<~RUBY)
+      class Book < Publication
+        def self.model_name
+          Publication.model_name
+        end
+
+        belongs_to :author, foreign_key: :author_id
+                            ^^^^^^^^^^^^^^^^^^^^^^^ Specifying the default value for `foreign_key` is redundant.
+        has_many :notes, as: :notable, foreign_key: :notable_id
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^ Specifying the default value for `foreign_key` is redundant.
+      end
+    RUBY
+
+    expect_correction(<<~RUBY)
+      class Book < Publication
+        def self.model_name
+          Publication.model_name
+        end
+
+        belongs_to :author
+        has_many :notes, as: :notable
+      end
+    RUBY
+  end
+
   context '`belongs_to` associations' do
     it 'registers an offense when the `:foreign_key` option is redundant' do
       expect_offense(<<~RUBY)
@@ -66,6 +92,32 @@ RSpec.describe RuboCop::Cop::Rails::RedundantForeignKey, :config do
 
   %w[has_one has_many has_and_belongs_to_many].each do |association_type|
     context "`#{association_type}` associations" do
+      it 'does not register an offense when the class overrides model_name' do
+        expect_no_offenses(<<~RUBY)
+          class Book < Publication
+            #{association_type} :chapter, foreign_key: :book_id
+
+            def self.model_name
+              Publication.model_name
+            end
+          end
+        RUBY
+      end
+
+      it 'does not register an offense when model_name is defined in the singleton class' do
+        expect_no_offenses(<<~RUBY)
+          class Book < Publication
+            class << self
+              def model_name
+                Publication.model_name
+              end
+            end
+
+            #{association_type} :chapter, foreign_key: 'book_id'
+          end
+        RUBY
+      end
+
       it 'registers an offense when the `:foreign_key` option is redundant' do
         expect_offense(<<~RUBY, association_type: association_type)
           class Book
