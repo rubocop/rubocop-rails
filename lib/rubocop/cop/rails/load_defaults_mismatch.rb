@@ -42,8 +42,6 @@ module RuboCop
             load_version = version_node.value.to_f
             rails_version = target_rails_version
 
-            return unless rails_version
-
             return if load_version == rails_version
 
             message = format(MSG, load_version: load_version, rails_version: rails_version)
