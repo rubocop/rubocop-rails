@@ -1245,7 +1245,9 @@ Rails/UniqBeforePluck:
 Rails/UniqueValidationWithoutIndex:
   Description: 'Uniqueness validation should have a unique index on the database column.'
   Enabled: true
+  IgnoredIndexColumns: []
   VersionAdded: '2.5'
+  VersionChanged: "<<next>>"
   Include:
     - '**/app/models/**/*.rb'
 
