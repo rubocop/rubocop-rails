@@ -61,6 +61,58 @@ RSpec.describe RuboCop::Cop::Rails::ReversibleMigrationMethodDefinition, :config
     RUBY
   end
 
+  it 'does not register an offense with an up and a down class method' do
+    expect_no_offenses(<<~RUBY, '20250101010101_some_migration.rb')
+      class SomeMigration < ActiveRecord::Migration[6.0]
+        def self.up
+          add_column :users, :email, :text, null: false
+        end
+
+        def self.down
+          remove_column :users, :email
+        end
+      end
+    RUBY
+  end
+
+  it 'does not register an offense with an up method and a down class method' do
+    expect_no_offenses(<<~RUBY, '20250101010101_some_migration.rb')
+      class SomeMigration < ActiveRecord::Migration[6.0]
+        def up
+          add_column :users, :email, :text, null: false
+        end
+
+        def self.down
+          remove_column :users, :email
+        end
+      end
+    RUBY
+  end
+
+  it 'registers an offense with only an up class method' do
+    expect_offense(<<~RUBY, '20250101010101_some_migration.rb')
+      class SomeMigration < ActiveRecord::Migration[6.0]
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Migrations must contain either a `change` method, or both an `up` and a `down` method.
+
+        def self.up
+          add_column :users, :email, :text, null: false
+        end
+      end
+    RUBY
+  end
+
+  it 'registers an offense with a change class method' do
+    expect_offense(<<~RUBY, '20250101010101_some_migration.rb')
+      class SomeMigration < ActiveRecord::Migration[6.0]
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Migrations must contain either a `change` method, or both an `up` and a `down` method.
+
+        def self.change
+          add_column :users, :email, :text, null: false
+        end
+      end
+    RUBY
+  end
+
   it 'does not register an offense with an up and a down method' do
     expect_no_offenses(<<~RUBY)
       class SomeMigration < ActiveRecord::Migration[6.0]
