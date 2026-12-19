@@ -25,6 +25,17 @@ RSpec.describe 'RuboCop::CLI --autocorrect', :isolated_environment do # rubocop:
     RUBY
   end
 
+  it 'corrects `Rails/EagerEvaluationLogMessage` with `Style/RedundantInterpolation`' do
+    create_file('example.rb', <<~'RUBY')
+      "#{Rails.logger.debug "foo#{bar}"}"
+    RUBY
+
+    expect(cli.run(['-A', '--only', 'Rails/EagerEvaluationLogMessage,Style/RedundantInterpolation'])).to eq(0)
+    expect(File.read('example.rb')).to eq(<<~'RUBY')
+      Rails.logger.debug { "foo#{bar}" }.to_s
+    RUBY
+  end
+
   it 'corrects `Rails/NegateInclude,` with `Style/InverseMethods`' do
     create_file('example.rb', <<~RUBY)
       array.select { |item| !do_something.include?(item) }
