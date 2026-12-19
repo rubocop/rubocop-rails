@@ -8,11 +8,21 @@ module RuboCop
     # in `config/database.yml` or the environment variable `DATABASE_URL`
     # when the `Database` option is not set.
     module DatabaseTypeResolvable
+      DATABASE_YML = 'config/database.yml'
       MYSQL = 'mysql'
       POSTGRESQL = 'postgresql'
 
       def database
         cop_config['Database'] || database_from_yaml || database_from_env
+      end
+
+      def external_dependency_checksum
+        return if cop_config['Database']
+
+        checksum = Digest::SHA1.new
+        checksum.file(DATABASE_YML) if File.file?(DATABASE_YML)
+        checksum << database_from_env.to_s
+        checksum.hexdigest
       end
 
       private
@@ -41,12 +51,12 @@ module RuboCop
       end
 
       def database_yaml(environment = 'development')
-        return unless File.exist?('config/database.yml')
+        return unless File.exist?(DATABASE_YML)
 
         yaml = if YAML.respond_to?(:unsafe_load_file)
-                 YAML.unsafe_load_file('config/database.yml')
+                 YAML.unsafe_load_file(DATABASE_YML)
                else
-                 YAML.load_file('config/database.yml')
+                 YAML.load_file(DATABASE_YML)
                end
         return unless yaml.is_a? Hash
 
