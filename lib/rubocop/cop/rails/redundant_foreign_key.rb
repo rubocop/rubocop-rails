@@ -37,6 +37,13 @@ module RuboCop
           )
         PATTERN
 
+        def_node_matcher :overrides_model_name?, <<~PATTERN
+          (class _ _ (begin <{
+            (defs self :model_name ...)
+            (sclass self {(def :model_name ...) (begin <(def :model_name ...) ...>)})
+          } ...>))
+        PATTERN
+
         def on_send(node)
           association_with_foreign_key(node) do |type, name, options, foreign_key_pair, foreign_key|
             if redundant?(node, type, name, options, foreign_key)
@@ -61,7 +68,7 @@ module RuboCop
             "#{association_name}_id"
           elsif (as = find_as_option(options))
             "#{as}_id"
-          else
+          elsif !overrides_model_name?(node.each_ancestor(:class, :module).first)
             node.parent_module_name&.foreign_key
           end
         end
