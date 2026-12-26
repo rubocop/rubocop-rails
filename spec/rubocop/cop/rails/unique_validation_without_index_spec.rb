@@ -215,6 +215,7 @@ RSpec.describe RuboCop::Cop::Rails::UniqueValidationWithoutIndex, :config do
             create_table "written_articles", force: :cascade do |t|
               t.bigint "user_id", null: false
               t.bigint "article_id", null: false
+              t.bigint "group_id", null: false
               t.index ["user_id", "article_id"], name: "idx_uid_aid", unique: true
             end
           end
@@ -226,6 +227,45 @@ RSpec.describe RuboCop::Cop::Rails::UniqueValidationWithoutIndex, :config do
               validates :user_id, uniqueness: { scope: :article_id }
             end
           RUBY
+        end
+
+        it 'registers an offense for an extra index column by default' do
+          expect_offense(<<~RUBY)
+            class WrittenArticles
+              validates :article_id, uniqueness: true
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Uniqueness validation should have a unique index on the database column.
+            end
+          RUBY
+        end
+
+        context 'with `IgnoredIndexColumns` configured' do
+          let(:cop_config) { { 'IgnoredIndexColumns' => %w[user_id group_id] } }
+
+          it 'accepts a unique index with a configured extra column' do
+            expect_no_offenses(<<~RUBY)
+              class WrittenArticles
+                validates :article_id, uniqueness: true
+              end
+            RUBY
+          end
+
+          it 'registers an offense for an unconfigured extra column' do
+            expect_offense(<<~RUBY)
+              class WrittenArticles
+                validates :user_id, uniqueness: true
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Uniqueness validation should have a unique index on the database column.
+              end
+            RUBY
+          end
+
+          it 'still requires an explicitly scoped column listed in `IgnoredIndexColumns`' do
+            expect_offense(<<~RUBY)
+              class WrittenArticles
+                validates :article_id, uniqueness: { scope: :group_id }
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Uniqueness validation should have a unique index on the database column.
+              end
+            RUBY
+          end
         end
       end
     end

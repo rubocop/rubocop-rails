@@ -14,6 +14,10 @@ module RuboCop
       #
       # Note that the cop does nothing if db/schema.rb does not exist.
       #
+      # Use `IgnoredIndexColumns` only for extra index columns that implicitly scope
+      # every uniqueness query, such as a tenant key. The index must still include
+      # the validated column and all explicit scope columns.
+      #
       # @example
       #   # bad - if the schema does not have a unique index
       #   validates :account, uniqueness: true
@@ -23,6 +27,10 @@ module RuboCop
       #
       #   # good - even if the schema does not have a unique index
       #   validates :account, length: { minimum: MIN_LENGTH }
+      #
+      # @example IgnoredIndexColumns: ['account_id']
+      #   # good - with a unique index on [:account_id, :name] and an implicit account scope
+      #   validates :name, uniqueness: true
       #
       class UniqueValidationWithoutIndex < Base
         include ActiveRecordHelper
@@ -59,8 +67,16 @@ module RuboCop
           add_indices = schema.add_indices_by(table_name: table_name(klass))
 
           (table.indices + add_indices).any? do |index|
-            index.unique && (index.columns.to_set == names || include_column_names_in_expression_index?(index, names))
+            index.unique && (matching_columns?(index.columns.to_set, names) ||
+                             include_column_names_in_expression_index?(index, names))
           end
+        end
+
+        def matching_columns?(columns, names)
+          return true if columns == names
+
+          ignored = cop_config.fetch('IgnoredIndexColumns', [])
+          names.subset?(columns) && (columns - names).all? { |column| ignored.include?(column) }
         end
 
         def include_column_names_in_expression_index?(index, column_names)
