@@ -15,6 +15,16 @@ RSpec.describe RuboCop::Cop::Rails::RedundantPresenceValidationOnBelongsTo, :con
         RUBY
       end
 
+      it 'does not remove the closing interpolation delimiter with the validation' do
+        expect_offense(<<~'RUBY')
+          "#{belongs_to :user
+          validates :user, presence: true}"
+                           ^^^^^^^^^^^^^^ Remove explicit presence validation for `user`.
+        RUBY
+
+        expect_no_corrections
+      end
+
       it 'registers an offense for the default foreign key' do
         expect_offense(<<~RUBY)
           belongs_to :user
