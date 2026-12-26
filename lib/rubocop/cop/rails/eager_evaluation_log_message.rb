@@ -38,7 +38,7 @@ module RuboCop
         PATTERN
 
         def self.autocorrect_incompatible_with
-          [Style::MethodCallWithArgsParentheses, Style::RedundantInterpolation]
+          [Style::MethodCallWithArgsParentheses, Style::NestedParenthesizedCalls, Style::RedundantInterpolation]
         end
 
         def on_send(node)
