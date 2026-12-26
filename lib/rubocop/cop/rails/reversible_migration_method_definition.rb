@@ -52,7 +52,10 @@ module RuboCop
         PATTERN
 
         def_node_matcher :up_and_down_methods?, <<~PATTERN
-          [`(def :up (args) _) `(def :down (args) _)]
+          [
+            `{(def :up (args) _) (defs self :up (args) _)}
+            `{(def :down (args) _) (defs self :down (args) _)}
+          ]
         PATTERN
 
         def on_class(node)
