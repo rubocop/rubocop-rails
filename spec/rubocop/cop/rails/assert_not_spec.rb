@@ -56,6 +56,65 @@ RSpec.describe RuboCop::Cop::Rails::AssertNot, :config do
     RUBY
   end
 
+  it 'corrects a multiline call with a negated argument' do
+    expect_offense(<<~RUBY)
+      assert(
+      ^^^^^^^ Prefer `assert_not` over `assert !`.
+        !ready?,
+        'not ready'
+      )
+    RUBY
+
+    expect_correction(<<~RUBY)
+      assert_not(
+        ready?,
+        'not ready'
+      )
+    RUBY
+  end
+
+  it 'preserves a comment before a multiline negated argument' do
+    expect_offense(<<~RUBY)
+      assert(
+      ^^^^^^^ Prefer `assert_not` over `assert !`.
+        # Check that the job is not ready.
+        ! ready?
+      )
+    RUBY
+
+    expect_correction(<<~RUBY)
+      assert_not(
+        # Check that the job is not ready.
+        ready?
+      )
+    RUBY
+  end
+
+  it 'does not register an offense for an explicit call to `!`' do
+    expect_no_offenses(<<~RUBY)
+      assert(ready.!)
+    RUBY
+  end
+
+  it 'does not correct a command call with a negated hash argument' do
+    expect_offense(<<~RUBY)
+      assert !{ready: true}
+      ^^^^^^^^^^^^^^^^^^^^^ Prefer `assert_not` over `assert !`.
+    RUBY
+
+    expect_no_corrections
+  end
+
+  it 'does not correct a command call when the operand starts on the next line' do
+    expect_offense(<<~RUBY)
+      assert !
+      ^^^^^^^^ Prefer `assert_not` over `assert !`.
+        ready?
+    RUBY
+
+    expect_no_corrections
+  end
+
   it 'does not register an offense when using `assert_not`' do
     expect_no_offenses(<<~RUBY)
       assert_not foo
