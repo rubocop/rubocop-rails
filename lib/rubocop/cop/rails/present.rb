@@ -11,6 +11,11 @@ module RuboCop
       # context of `unless else` if `Style/UnlessElse` is enabled. This is
       # to prevent interference between the autocorrection of the two cops.
       #
+      # @safety
+      #   This cop is unsafe autocorrection, because `!' '.empty?` returns true,
+      #   but `' '.present?` returns false. Therefore, autocorrection is not compatible
+      #   if the receiver is a non-empty blank string, tab, or newline meta characters.
+      #
       # @example NotNilAndNotEmpty: true (default)
       #   # Converts usages of `!nil? && !empty?` to `present?`
       #
