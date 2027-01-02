@@ -36,6 +36,17 @@ RSpec.describe 'RuboCop::CLI --autocorrect', :isolated_environment do # rubocop:
     RUBY
   end
 
+  it 'corrects `Rails/EagerEvaluationLogMessage` with `Style/NestedParenthesizedCalls`' do
+    create_file('example.rb', <<~'RUBY')
+      log(Rails.logger.debug "foo#{bar}")
+    RUBY
+
+    expect(cli.run(['-A', '--only', 'Rails/EagerEvaluationLogMessage,Style/NestedParenthesizedCalls'])).to eq(0)
+    expect(File.read('example.rb')).to eq(<<~'RUBY')
+      log(Rails.logger.debug { "foo#{bar}" })
+    RUBY
+  end
+
   it 'corrects `Rails/NegateInclude,` with `Style/InverseMethods`' do
     create_file('example.rb', <<~RUBY)
       array.select { |item| !do_something.include?(item) }
