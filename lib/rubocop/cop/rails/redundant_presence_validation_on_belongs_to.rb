@@ -226,7 +226,10 @@ module RuboCop
         end
 
         def remove_validation(corrector, node)
-          corrector.remove(validation_range(node))
+          range = validation_range(node)
+          return unless range.source.strip == node.source
+
+          corrector.remove(range)
         end
 
         def remove_keys_from_validation(corrector, node, keys)

@@ -1,0 +1,1 @@
+* [#1728](https://github.com/rubocop/rubocop-rails/pull/1728): Prevent `Rails/RedundantPresenceValidationOnBelongsTo` from removing other code on the same line as a redundant validation. ([@Starlexxx][])
