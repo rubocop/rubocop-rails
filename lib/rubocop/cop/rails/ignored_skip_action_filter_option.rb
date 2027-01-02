@@ -10,6 +10,14 @@ module RuboCop
       # Similarly, the `except` option will be ignored when `if` and `except`
       # are used together.
       #
+      # @safety
+      #   This cop's autocorrection is unsafe because the removed option is not ignored
+      #   in every action. With `only: :show, if: :trusted_origin?`, the callback is also
+      #   skipped in the other actions when `trusted_origin?` returns true, and removing `if`
+      #   runs it there again. With `except: :admin, if: :trusted_origin?`, the callback is
+      #   skipped in the other actions even when `trusted_origin?` returns false, and removing
+      #   `except` runs it there again.
+      #
       # @example
       #   # bad
       #   class MyPageController < ApplicationController
