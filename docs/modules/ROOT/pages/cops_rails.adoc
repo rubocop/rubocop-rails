@@ -4599,7 +4599,7 @@ NOTE: Requires Rails version 5.0
 | No
 | Always (Unsafe)
 | 2.7
-| 2.18
+| 2.39
 |===
 
 Enforces the use of `pluck` over `map`.
@@ -4656,6 +4656,27 @@ Post.published.map { |post| post[:title] }
 Post.published.pluck(:title)
 [{ a: :b, c: :d }].pluck(:a)
 ----
+
+[#allowedreceivers_-__xpath__-_css__-_search__-_at_xpath__-_at_css__-_default_-railspluck]
+==== AllowedReceivers: ['xpath', 'css', 'search', 'at_xpath', 'at_css'] (default)
+
+[source,ruby]
+----
+# good (receiver chain contains an allowed method, e.g. Nokogiri)
+doc.xpath('//item').map { |node| node['name'] }
+page.css('.row').collect { |el| el[:id] }
+----
+
+[#configurable-attributes-railspluck]
+=== Configurable attributes
+
+|===
+| Name | Default value | Configurable values
+
+| AllowedReceivers
+| `xpath`, `css`, `search`, `at_xpath`, `at_css`
+| Array
+|===
 
 [#references-railspluck]
 === References
