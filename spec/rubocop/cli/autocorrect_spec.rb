@@ -36,6 +36,27 @@ RSpec.describe 'RuboCop::CLI --autocorrect', :isolated_environment do # rubocop:
     RUBY
   end
 
+  it 'corrects `Rails/FindByOrAssignmentMemoization` with `Style/MethodCallWithArgsParentheses`' do
+    create_file('.rubocop.yml', <<~YAML)
+      Style/MethodCallWithArgsParentheses:
+        EnforcedStyle: omit_parentheses
+    YAML
+
+    create_file('example.rb', <<~RUBY)
+      foo(@user ||= User.find_by(id: id), bar)
+    RUBY
+
+    cops = 'Rails/FindByOrAssignmentMemoization,Style/MethodCallWithArgsParentheses'
+    expect(cli.run(['-A', '--only', cops])).to eq(0)
+    expect(File.read('example.rb')).to eq(<<~RUBY)
+      foo (if defined?(@user)
+        @user
+      else
+        @user = User.find_by(id: id)
+      end), bar
+    RUBY
+  end
+
   it 'corrects `Rails/NegateInclude,` with `Style/InverseMethods`' do
     create_file('example.rb', <<~RUBY)
       array.select { |item| !do_something.include?(item) }
