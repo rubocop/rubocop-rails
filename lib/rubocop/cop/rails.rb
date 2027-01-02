@@ -67,6 +67,7 @@ module RuboCop
       register_cop :HttpPositionalArguments, "#{__dir__}/rails/http_positional_arguments"
       register_cop :HttpStatus, "#{__dir__}/rails/http_status"
       register_cop :HttpStatusNameConsistency, "#{__dir__}/rails/http_status_name_consistency"
+      register_cop :I18nDynamicKey, "#{__dir__}/rails/i18n_dynamic_key"
       register_cop :I18nLazyLookup, "#{__dir__}/rails/i18n_lazy_lookup"
       register_cop :I18nLocaleAssignment, "#{__dir__}/rails/i18n_locale_assignment"
       register_cop :I18nLocaleTexts, "#{__dir__}/rails/i18n_locale_texts"
