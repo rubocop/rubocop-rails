@@ -75,6 +75,12 @@ RSpec.describe RuboCop::Cop::Rails::UniqBeforePluck, :config do
       RUBY
     end
 
+    it 'ignores uniq with a block pass' do
+      expect_no_offenses(<<~RUBY)
+        Model.pluck(:name).uniq(&:first)
+      RUBY
+    end
+
     it 'ignores uniq with a numblock' do
       expect_no_offenses(<<~RUBY)
         Model.where(foo: 1).pluck(:name).uniq { _1[0] }
