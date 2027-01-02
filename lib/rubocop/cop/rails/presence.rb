@@ -138,7 +138,14 @@ module RuboCop
         end
 
         def ignore_if_node?(node)
-          node.elsif?
+          node.elsif? || heredoc_body?(node)
+        end
+
+        # The replacement only has the opening `<<~TEXT` of a heredoc, not its body.
+        def heredoc_body?(node)
+          node.each_descendant(:any_str).any? do |string|
+            string.heredoc? && node.source_range.contains?(string.loc.heredoc_end)
+          end
         end
 
         def ignore_other_node?(node)
@@ -164,37 +171,43 @@ module RuboCop
         end
 
         def replacement(node, receiver, other)
-          or_source = if other&.send_type?
-                        build_source_for_or_method(other)
-                      elsif other.nil? || other.nil_type?
-                        ''
-                      else
-                        " || #{other.source}"
-                      end
+          or_source = other.nil? || other.nil_type? ? '' : " || #{build_source_for_or(other)}"
 
           replaced = "#{receiver.source}.presence#{or_source}"
           require_parentheses?(node, or_source) ? "(#{replaced})" : replaced
         end
 
         def require_parentheses?(node, or_source)
-          return false if or_source.empty?
+          return false if or_source.empty? || !(parent = node.parent)
+          return !parent.parenthesized? || parent.receiver.equal?(node) if parent.call_type?
 
-          (node.parent&.send_type? && !node.parent.parenthesized?) || node.parent&.and_type?
+          parent.and_type?
         end
 
-        def build_source_for_or_method(other)
-          if other.parenthesized? || other.method?('[]') || other.arithmetic_operation? || !other.arguments?
-            " || #{other.source}"
-          else
-            method = method_range(other).source
-            arguments = other.arguments.map(&:source).join(', ')
+        def build_source_for_or(other)
+          source = require_argument_parentheses?(other) ? build_source_with_arguments(other) : other.source
 
-            " || #{method}(#{arguments})"
-          end
+          operand?(source) ? source : "(#{source})"
+        end
+
+        def require_argument_parentheses?(other)
+          return false if !other.call_type? || !other.arguments? || other.parenthesized? || other.assignment?
+
+          !other.operator_method? || other.loc?(:dot)
+        end
+
+        def build_source_with_arguments(other)
+          "#{method_range(other).source}(#{other.arguments.map(&:source).join(', ')})"
+        end
+
+        # Whether `source` can be an operand of `||` without parentheses, unlike e.g. `b and c`.
+        def operand?(source)
+          body = parse("def m; a || #{source} || b; end").ast&.body
+          body&.or_type? && body.lhs.source == "a || #{source}"
         end
 
         def method_range(node)
-          range_between(node.source_range.begin_pos, node.first_argument.source_range.begin_pos - 1)
+          range_between(node.source_range.begin_pos, node.loc.selector.end_pos)
         end
 
         def chain_replacement(receiver, chain)

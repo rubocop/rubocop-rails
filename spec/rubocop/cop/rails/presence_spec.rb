@@ -438,6 +438,83 @@ RSpec.describe RuboCop::Cop::Rails::Presence, :config do
     end
   end
 
+  context 'when the `else` branch is an assignment method call' do
+    ['foo.bar=value', 'foo.bar = baz value', 'foo[:bar] = value'].each do |assignment|
+      it "registers an offense and corrects when `#{assignment}`" do
+        expect_offense(<<~RUBY)
+          if a.present?
+          ^^^^^^^^^^^^^ Use `a.presence || (#{assignment})` instead of `if a.present? ... end`.
+            a
+          else
+            #{assignment}
+          end
+        RUBY
+
+        expect_correction(<<~RUBY)
+          a.presence || (#{assignment})
+        RUBY
+      end
+    end
+  end
+
+  context 'when the `else` branch is an operator method call' do
+    it 'registers an offense and corrects' do
+      expect_offense(<<~RUBY)
+        if a.present?
+        ^^^^^^^^^^^^^ Use `a.presence || foo==value` instead of `if a.present? ... end`.
+          a
+        else
+          foo==value
+        end
+      RUBY
+
+      expect_correction(<<~RUBY)
+        a.presence || foo==value
+      RUBY
+    end
+  end
+
+  context 'when the `else` branch is an explicit method call without parentheses' do
+    {
+      'foo.== value' => 'foo.==(value)',
+      'foo&.== value' => 'foo&.==(value)',
+      'foo.[] value' => 'foo.[](value)',
+      'foo&.bar baz' => 'foo&.bar(baz)'
+    }.each do |other, corrected|
+      it "registers an offense and corrects when `#{other}`" do
+        expect_offense(<<~RUBY)
+          if a.present?
+          ^^^^^^^^^^^^^ Use `a.presence || #{corrected}` instead of `if a.present? ... end`.
+            a
+          else
+            #{other}
+          end
+        RUBY
+
+        expect_correction(<<~RUBY)
+          a.presence || #{corrected}
+        RUBY
+      end
+    end
+  end
+
+  context 'when method arguments of `else` branch are separated from the method name by multiple spaces' do
+    it 'registers an offense and corrects' do
+      expect_offense(<<~RUBY)
+        if value.present?
+        ^^^^^^^^^^^^^^^^^ Use `value.presence || do_something(arg1, arg2)` instead of `if value.present? ... end`.
+          value
+        else
+          do_something  arg1, arg2
+        end
+      RUBY
+
+      expect_correction(<<~RUBY)
+        value.presence || do_something(arg1, arg2)
+      RUBY
+    end
+  end
+
   context 'when a right-hand side of the relational operator' do
     %w[< > <= >= == !=].each do |operator|
       it "registers an offense and corrects when `#{operator}`" do
@@ -526,6 +603,83 @@ RSpec.describe RuboCop::Cop::Rails::Presence, :config do
 
       expect_correction(<<~RUBY)
         x = a.presence || b
+      RUBY
+    end
+  end
+
+  context 'when the `else` branch has a lower precedence than `||`' do
+    ['foo until bar', 'b and c', 'not foo', 'b..c', 'foo 1 do 2 end', 'b = 1'].each do |other|
+      it "registers an offense and corrects with parentheses when `#{other}`" do
+        expect_offense(<<~RUBY)
+          if a.present?
+          ^^^^^^^^^^^^^ Use `a.presence || (#{other})` instead of `if a.present? ... end`.
+            a
+          else
+            #{other}
+          end
+        RUBY
+
+        expect_correction(<<~RUBY)
+          a.presence || (#{other})
+        RUBY
+      end
+    end
+  end
+
+  context 'when a method is called on the conditional' do
+    ['&.foo', '&.foo(1)', '.foo(1)'].each do |call|
+      it "registers an offense and corrects with parentheses when `#{call}`" do
+        expect_offense(<<~RUBY)
+          if a.present?
+          ^^^^^^^^^^^^^ Use `(a.presence || b)` instead of `if a.present? ... end`.
+            a
+          else
+            b
+          end#{call}
+        RUBY
+
+        expect_correction(<<~RUBY)
+          (a.presence || b)#{call}
+        RUBY
+      end
+    end
+  end
+
+  context 'when the conditional contains a heredoc' do
+    it 'does not register an offense when a method with a heredoc argument is called on the receiver' do
+      expect_no_offenses(<<~RUBY)
+        if a.present?
+          a.foo(<<~TEXT)
+            text
+          TEXT
+        end
+      RUBY
+    end
+
+    it 'does not register an offense when the `else` branch has a heredoc' do
+      expect_no_offenses(<<~RUBY)
+        if a.present?
+          a
+        else
+          foo <<~TEXT
+            text
+          TEXT
+        end
+      RUBY
+    end
+
+    it 'registers an offense and corrects when the heredoc body is outside the conditional' do
+      expect_offense(<<~RUBY)
+        a.foo(<<~TEXT) if a.present?
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Use `a.presence&.foo(<<~TEXT)` instead of `a.foo(<<~TEXT) if a.present?`.
+          text
+        TEXT
+      RUBY
+
+      expect_correction(<<~RUBY)
+        a.presence&.foo(<<~TEXT)
+          text
+        TEXT
       RUBY
     end
   end
