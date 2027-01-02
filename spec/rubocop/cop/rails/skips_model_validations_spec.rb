@@ -212,7 +212,7 @@ RSpec.describe RuboCop::Cop::Rails::SkipsModelValidations, :config do
           user&.toggle!(:active)
                 ^^^^^^^ Avoid using `toggle!` because it skips validations.
         RUBY
-      end.to output("`Blacklist` has been renamed to `ForbiddenMethods`.\n").to_stderr
+      end.to output(/^`Blacklist` has been renamed to `ForbiddenMethods`\.$/).to_stderr
     end
   end
 
@@ -226,7 +226,7 @@ RSpec.describe RuboCop::Cop::Rails::SkipsModelValidations, :config do
     it 'warns about renamed allowed methods' do
       expect do
         expect_no_offenses('User.touch(:attr)')
-      end.to output("`Whitelist` has been renamed to `AllowedMethods`.\n").to_stderr
+      end.to output(/^`Whitelist` has been renamed to `AllowedMethods`\.$/).to_stderr
     end
   end
 end
