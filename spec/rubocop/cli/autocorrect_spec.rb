@@ -47,6 +47,22 @@ RSpec.describe 'RuboCop::CLI --autocorrect', :isolated_environment do # rubocop:
     RUBY
   end
 
+  it 'corrects `Rails/RedirectBackOrTo` with `Style/RedundantInterpolation`' do
+    create_file('.rubocop.yml', <<~YAML)
+      AllCops:
+        TargetRailsVersion: 7.0
+    YAML
+
+    create_file('example.rb', <<~'RUBY')
+      "#{redirect_back fallback_location: root_path, status: 303}"
+    RUBY
+
+    expect(cli.run(['-A', '--only', 'Rails/RedirectBackOrTo,Style/RedundantInterpolation'])).to eq(0)
+    expect(File.read('example.rb')).to eq(<<~RUBY)
+      redirect_back_or_to(root_path, status: 303).to_s
+    RUBY
+  end
+
   it 'corrects `Rails/SafeNavigation` with `Style/RedundantSelf`' do
     create_file('.rubocop.yml', <<~YAML)
       Rails/SafeNavigation:
