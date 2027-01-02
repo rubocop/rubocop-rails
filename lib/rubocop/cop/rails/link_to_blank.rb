@@ -39,30 +39,26 @@ module RuboCop
         PATTERN
 
         def on_send(node)
-          option_nodes = node.each_child_node(:hash)
-
-          option_nodes.map(&:children).each do |options|
+          node.each_child_node(:hash) do |hash|
+            options = hash.pairs
             blank = options.find { |o| blank_target?(o) }
             next unless blank && options.none? { |o| includes_noopener?(o) }
 
             add_offense(blank) do |corrector|
-              autocorrect(corrector, node, blank, option_nodes)
+              autocorrect(corrector, blank, options)
             end
           end
         end
 
         private
 
-        def autocorrect(corrector, send_node, node, option_nodes)
-          rel_node = nil
-          option_nodes.map(&:children).each do |options|
-            rel_node ||= options.find { |o| rel_node?(o) }
-          end
+        def autocorrect(corrector, blank, options)
+          rel_node = options.find { |option| rel_node?(option) }
 
           if rel_node
             append_to_rel(rel_node, corrector)
           else
-            add_rel(send_node, node, corrector)
+            add_rel(blank, options.last, corrector)
           end
         end
 
@@ -72,17 +68,12 @@ module RuboCop
           corrector.replace(str_range, "#{existing_rel} noopener")
         end
 
-        def add_rel(send_node, offense_node, corrector)
+        def add_rel(offense_node, last_option, corrector)
           opening_quote = offense_node.children.last.source[0]
           closing_quote = opening_quote == ':' ? '' : opening_quote
           new_rel_exp = ", rel: #{opening_quote}noopener#{closing_quote}"
-          range = if (last_argument = send_node.last_argument).hash_type?
-                    last_argument.pairs.last.source_range
-                  else
-                    last_argument.source_range
-                  end
 
-          corrector.insert_after(range, new_rel_exp)
+          corrector.insert_after(last_option, new_rel_exp)
         end
 
         def contains_noopener?(value)
