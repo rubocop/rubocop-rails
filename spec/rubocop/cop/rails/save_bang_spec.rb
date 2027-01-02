@@ -889,7 +889,8 @@ RSpec.describe RuboCop::Cop::Rails::SaveBang, :config do
     end
   end
 
-  described_class::MODIFY_PERSIST_METHODS.each do |method|
+  # `update_attribute` has a different signature, so it is tested separately.
+  (described_class::MODIFY_PERSIST_METHODS - %i[update_attribute]).each do |method|
     context method.to_s do
       let(:cop_config) { { 'AllowImplicitReturn' => true } }
 
@@ -1125,6 +1126,110 @@ RSpec.describe RuboCop::Cop::Rails::SaveBang, :config do
 
         it_behaves_like('checks_variable_return_use_offense', method, false)
         it_behaves_like('check_implicit_return', method, false)
+      end
+    end
+  end
+
+  describe 'update_attribute' do
+    context 'when Rails >= 7.1', :rails71 do
+      it 'registers an offense when the return value is not checked' do
+        expect_offense(<<~RUBY)
+          object.update_attribute(:name, 'Tom')
+                 ^^^^^^^^^^^^^^^^ Use `update_attribute!` instead of `update_attribute` if the return value is not checked.
+        RUBY
+
+        expect_correction(<<~RUBY)
+          object.update_attribute!(:name, 'Tom')
+        RUBY
+      end
+
+      it 'registers an offense with safe navigation' do
+        expect_offense(<<~RUBY)
+          object&.update_attribute(:name, 'Tom')
+                  ^^^^^^^^^^^^^^^^ Use `update_attribute!` instead of `update_attribute` if the return value is not checked.
+        RUBY
+
+        expect_correction(<<~RUBY)
+          object&.update_attribute!(:name, 'Tom')
+        RUBY
+      end
+
+      it 'registers an offense without a receiver' do
+        expect_offense(<<~RUBY)
+          def archive
+            update_attribute(:archived, true)
+            ^^^^^^^^^^^^^^^^ Use `update_attribute!` instead of `update_attribute` if the return value is not checked.
+            notify
+          end
+        RUBY
+
+        expect_correction(<<~RUBY)
+          def archive
+            update_attribute!(:archived, true)
+            notify
+          end
+        RUBY
+      end
+
+      it 'does not register an offense when the return value is assigned' do
+        expect_no_offenses(<<~RUBY)
+          updated = object.update_attribute(:name, 'Tom')
+        RUBY
+      end
+
+      it 'does not register an offense when the return value is used in a condition' do
+        expect_no_offenses(<<~RUBY)
+          notify if object.update_attribute(:name, 'Tom')
+        RUBY
+      end
+
+      it 'does not register an offense when the return value is implicitly returned' do
+        expect_no_offenses(<<~RUBY)
+          def rename
+            object.update_attribute(:name, 'Tom')
+          end
+        RUBY
+      end
+
+      it 'does not register an offense when using `update_attribute!`' do
+        expect_no_offenses(<<~RUBY)
+          object.update_attribute!(:name, 'Tom')
+        RUBY
+      end
+
+      it 'does not register an offense when not called with a name and a value' do
+        expect_no_offenses(<<~RUBY)
+          object.update_attribute
+          object.update_attribute(:name)
+          object.update_attribute(:name, 'Tom', 'Jerry')
+        RUBY
+      end
+
+      context 'with AllowImplicitReturn false' do
+        let(:cop_config) { { 'AllowImplicitReturn' => false } }
+
+        it 'registers an offense when the return value is implicitly returned' do
+          expect_offense(<<~RUBY)
+            def rename
+              object.update_attribute(:name, 'Tom')
+                     ^^^^^^^^^^^^^^^^ Use `update_attribute!` instead of `update_attribute` if the return value is not checked.
+            end
+          RUBY
+
+          expect_correction(<<~RUBY)
+            def rename
+              object.update_attribute!(:name, 'Tom')
+            end
+          RUBY
+        end
+      end
+    end
+
+    context 'when Rails <= 7.0', :rails70 do
+      it 'does not register an offense because `update_attribute!` does not exist' do
+        expect_no_offenses(<<~RUBY)
+          object.update_attribute(:name, 'Tom')
+        RUBY
       end
     end
   end

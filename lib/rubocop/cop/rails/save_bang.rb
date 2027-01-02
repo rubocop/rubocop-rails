@@ -23,6 +23,9 @@ module RuboCop
       # By default it will also allow implicit returns from methods and blocks.
       # that behavior can be turned off with `AllowImplicitReturn: false`.
       #
+      # `update_attribute` is only checked when targeting Rails 7.1 or later,
+      # which added `update_attribute!`.
+      #
       # You can permit receivers that are giving false positives with
       # `AllowedReceivers: []`
       #
@@ -50,6 +53,7 @@ module RuboCop
       #   # bad
       #   user.save
       #   user.update(name: 'Joe')
+      #   user.update_attribute(:name, 'Joe')
       #   user.find_or_create_by(name: 'Joe')
       #   user.destroy
       #
@@ -59,6 +63,7 @@ module RuboCop
       #   end
       #   user.save!
       #   user.update!(name: 'Joe')
+      #   user.update_attribute!(:name, 'Joe')
       #   user.find_or_create_by!(name: 'Joe')
       #   user.destroy!
       #
@@ -127,7 +132,7 @@ module RuboCop
         CREATE_CONDITIONAL_MSG = '`%<current>s` returns a model which is always truthy.'
 
         CREATE_PERSIST_METHODS = %i[create create_or_find_by first_or_create find_or_create_by].freeze
-        MODIFY_PERSIST_METHODS = %i[save update update_attributes destroy].freeze
+        MODIFY_PERSIST_METHODS = %i[save update update_attribute update_attributes destroy].freeze
         VARIABLE_ASSIGNMENT_TYPES = %i[lvasgn ivasgn cvasgn gvasgn].freeze
         RESTRICT_ON_SEND = (CREATE_PERSIST_METHODS + MODIFY_PERSIST_METHODS).freeze
 
@@ -381,12 +386,18 @@ module RuboCop
           methods.include?(node.method_name) && expected_signature?(node) && !allowed_receiver?(node)
         end
 
-        # Check argument signature as no arguments or one hash
+        # Check argument signature as no arguments or one hash, or a name and a value for `update_attribute`
         def expected_signature?(node)
+          return update_attribute_signature?(node) if node.method?(:update_attribute)
           return true unless node.arguments?
           return false if !node.arguments.one? || node.method?(:destroy)
 
           node.first_argument.hash_type? || !node.first_argument.literal?
+        end
+
+        # `update_attribute!` was added in Rails 7.1.
+        def update_attribute_signature?(node)
+          target_rails_version >= 7.1 && node.arguments.size == 2
         end
       end
     end
