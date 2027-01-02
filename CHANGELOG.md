@@ -9,6 +9,8 @@
 
 ## master (unreleased)
 
+## 2.39.0 (2027-01-02)
+
 ### Bug fixes
 
 * [#1673](https://github.com/rubocop/rubocop-rails/pull/1673): Fix an incorrect autocorrect for `Rails/ActiveRecordCallbacksOrder` when used together with `Layout/EmptyLines`. ([@Starlexxx][])
